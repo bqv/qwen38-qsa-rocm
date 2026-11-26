@@ -1,0 +1,35 @@
+# Qwen3.8-27B QSA on ROCm
+
+This tree is [kuraneko1/Qwen3.8-27B-QSA-llama.cpp](https://github.com/kuraneko1/Qwen3.8-27B-QSA-llama.cpp)
+(at `7b3daac`) ported to build and run on ROCm/HIP. It runs the
+`Qwen3.8-27B-QSA-Unsloth-UD-Q4_K_M.gguf` model on an RX 7900 XT (gfx1100) and on CPU.
+
+## Build
+
+```sh
+cmake -B build-hip -G Ninja -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1100 \
+      -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build-hip -j3 --target llama
+```
+
+The `llama` library is the supported target here. The fork's `llama-server` embeds a Web UI whose asset
+fetch does not resolve against the current upstream UI build, so the server is not part of this port yet.
+
+## What the port changes
+
+- `a7-route.cuh` includes the ROCm runtime instead of `cuda_runtime.h`.
+- `__ldcg` and `__dp4a` have HIP fallbacks (`ldcg_compat`, `qsa_dp4a`).
+- Every `__shfl*_sync` / `__ballot_sync` call uses a 64-bit mask and an explicit width, which is what HIP requires.
+- `allreduce-p2p.cu`, `a7-gdn.cu` and `moe-f16tc.cu` are CUDA-only; they are excluded from the HIP build and
+  their symbols are stubbed in `hip-stubs.cpp`. None of them is used by the dense Qwen3.8-27B path.
+- `tools/CMakeLists.txt` no longer adds the UI subdirectory.
+
+## Verified
+
+`libllama` loads the model and produces a token on both backends:
+
+```
+n_params 27.0B
+tokens 7
+next token 198 = '\n'
+```
