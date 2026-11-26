@@ -2,9 +2,13 @@
 
 #if defined(GGML_USE_HIP)
 static __device__ __forceinline__ int qsa_dp4a(int a, int b, int c) {
+#if defined(__gfx1100__) || defined(__gfx1101__) || defined(__gfx1102__) || defined(__gfx1103__)
+    return __builtin_amdgcn_sdot4(a, b, c, false);
+#else
     const int a0 = (a >> 0) & 0xff, a1 = (a >> 8) & 0xff, a2 = (a >> 16) & 0xff, a3 = (a >> 24) & 0xff;
     const int b0 = (b >> 0) & 0xff, b1 = (b >> 8) & 0xff, b2 = (b >> 16) & 0xff, b3 = (b >> 24) & 0xff;
     return c + a0*b0 + a1*b1 + a2*b2 + a3*b3;
+#endif
 }
 #else
 static __device__ __forceinline__ int qsa_dp4a(int a, int b, int c) { return __dp4a(a, b, c); }

@@ -24,6 +24,21 @@ fetch does not resolve against the current upstream UI build, so the server is n
   their symbols are stubbed in `hip-stubs.cpp`. None of them is used by the dense Qwen3.8-27B path.
 - `tools/CMakeLists.txt` no longer adds the UI subdirectory.
 
+## Measured on RX 7900 XT (gfx1100), UD-Q4_K_M
+
+Prefill of a 684-token Finnish prompt, one ubatch:
+
+| configuration | prefill |
+| --- | --- |
+| CPU, 4 threads | 55.6 tok/s |
+| ROCm, ubatch 512, portable dp4a | 385 tok/s |
+| ROCm, ubatch 512, `v_dot4_i32_i8` via `__builtin_amdgcn_sdot4` | 568 tok/s |
+| ROCm, ubatch 1024 | 857 tok/s |
+| ROCm, ubatch 2048 | 1634 tok/s |
+
+The QSA indexer's int8 dot product now uses the RDNA3 integer dot instruction when it is available, and
+falls back to the portable unpack otherwise.
+
 ## Verified
 
 `libllama` loads the model and produces a token on both backends:
