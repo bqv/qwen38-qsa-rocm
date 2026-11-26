@@ -44,6 +44,13 @@ falls back to the portable unpack otherwise.
 - `llama_model_get_token_embd(model, id, out, n)` returns one row of the token embedding matrix as f32,
   dequantised by the engine, so callers never need to reimplement block dequantisation.
 
+## Known issue: 4-bit fine-tuning on ROCm
+
+`bitsandbytes` 0.50.2 builds and runs on this stack, but its **NF4 4-bit path returns wrong values**: against a
+bf16 reference on a real `q_proj` weight (5120x2560), `Linear4bit` has a relative error of **0.97**, while
+`Linear8bitLt` has **0.014** and HQQ 4-bit has **0.09**. A 4-bit model loaded through bnb therefore generates
+gibberish. Use HQQ or int8 for quantised inference or training on ROCm.
+
 ## Verified
 
 `libllama` loads the model and produces a token on both backends:
