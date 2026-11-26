@@ -2971,6 +2971,26 @@ int32_t llama_model_n_ctx_train(const llama_model * model) {
     return model->hparams.n_ctx_train;
 }
 
+int32_t llama_model_get_token_embd(const llama_model * model, llama_token id, float * out, int32_t n) {
+    const ggml_tensor * t = model->get_tensor("token_embd.weight");
+    if (!t) {
+        return -1;
+    }
+    const int64_t n_embd = t->ne[0];
+    if (n < 0 || n > n_embd || id < 0 || id >= t->ne[1]) {
+        return -1;
+    }
+    const ggml_type_traits * tr = ggml_get_type_traits(t->type);
+    if (!tr || !tr->to_float) {
+        return -1;
+    }
+    const size_t row = ggml_row_size(t->type, n_embd);
+    std::vector<char> buf(row);
+    ggml_backend_tensor_get(t, buf.data(), (size_t) id * row, row);
+    tr->to_float(buf.data(), out, n_embd);
+    return (int32_t) n_embd;
+}
+
 int32_t llama_model_n_embd(const llama_model * model) {
     return model->hparams.n_embd;
 }

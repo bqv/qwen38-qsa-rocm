@@ -39,6 +39,11 @@ Prefill of a 684-token Finnish prompt, one ubatch:
 The QSA indexer's int8 dot product now uses the RDNA3 integer dot instruction when it is available, and
 falls back to the portable unpack otherwise.
 
+## Additions over the upstream fork
+
+- `llama_model_get_token_embd(model, id, out, n)` returns one row of the token embedding matrix as f32,
+  dequantised by the engine, so callers never need to reimplement block dequantisation.
+
 ## Verified
 
 `libllama` loads the model and produces a token on both backends:
